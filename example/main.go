@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
 	"errors"
@@ -31,7 +32,9 @@ type Config struct {
 	} `mapstructure:"app"`
 
 	Monitor struct {
-		Addr string `mapstructure:"addr"`
+		Addr     string `mapstructure:"addr"`
+		Username string `mapstructure:"username"`
+		Password string `mapstructure:"password"`
 	} `mapstructure:"monitor"`
 
 	// 证书配置 (映射 cert.Config)
@@ -199,8 +202,11 @@ func main() {
 		if err == nil {
 			cs := string(c)
 			user, pass, ok := strings.Cut(cs, ":")
-			if ok && user == "admin" && pass == "s3cret" {
-				return "admin", nil
+
+			if ok && cfg.Monitor.Username != "" && cfg.Monitor.Password != "" &&
+				subtle.ConstantTimeCompare([]byte(user), []byte(cfg.Monitor.Username)) == 1 &&
+				subtle.ConstantTimeCompare([]byte(pass), []byte(cfg.Monitor.Password)) == 1 {
+				return cfg.Monitor.Username, nil
 			}
 		}
 
