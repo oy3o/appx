@@ -25,3 +25,7 @@
 ## 2026-03-28 - [Mathematically Collapse Contiguous ASCII Bounds]
 **Learning:** When checking strings for groups of ASCII characters (like symbols + numbers), the ranges `!` to `/` (33-47), `0` to `9` (48-57), and `:` to `@` (58-64) are mathematically contiguous and form a single continuous block from `!` to `@` (33-64).
 **Action:** Collapse these three separate boolean range checks into a single `c >= '!' && c <= '@'` to eliminate branching operations in hot paths.
+
+## 2026-04-02 - [Optimize HTTP Handler Static String Writes]
+**Learning:** Using `w.Write([]byte("string"))` in HTTP handlers causes a heap allocation due to the string-to-byte-slice cast. Using `io.WriteString(w, "string")` avoids this allocation because it leverages the underlying `io.StringWriter` interface implemented by `http.ResponseWriter`.
+**Action:** When writing static strings or string variables to an `http.ResponseWriter` in Go, always use `io.WriteString` instead of casting to a byte slice to avoid unnecessary heap allocations.
