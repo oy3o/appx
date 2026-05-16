@@ -41,7 +41,9 @@ go get appx
 package main
 
 import (
+    "crypto/subtle"
     "net/http"
+    "os"
     "appx"
     "github.com/rs/zerolog/log"
 )
@@ -85,12 +87,17 @@ func main() {
 
     // --- A. 添加 Monitor 服务 (:9090) ---
     // 暴露 /metrics (Prometheus) 和 /healthz
+    expectedUser := os.Getenv("MONITOR_USER")
+    expectedPass := os.Getenv("MONITOR_PASS")
     monitorAuth := func(ctx context.Context, user, pass string) (any, error) {
-		if user == "admin" && pass == "s3cret" {
-			return "admin", nil
-		}
-		return nil, fmt.Errorf("invalid credentials")
-	} // 简单的认证中间件
+        if expectedUser == "" || expectedPass == "" {
+            return nil, fmt.Errorf("credentials not configured")
+        }
+        if subtle.ConstantTimeCompare([]byte(user), []byte(expectedUser)) == 1 && subtle.ConstantTimeCompare([]byte(pass), []byte(expectedPass)) == 1 {
+            return "admin", nil
+        }
+        return nil, fmt.Errorf("invalid credentials")
+    } // 简单的认证中间件
     app.Add(appx.NewMonitorService(":9090", app.HealthHandler(), httpx.AuthBasic(monitorAuth, "Monitor Area")))
 
     // --- B. 添加主 API 服务 (:8443) ---
