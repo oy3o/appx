@@ -1,0 +1,4 @@
+## 2025-05-19 - Removed Hardcoded Credentials
+**Vulnerability:** Example code and documentation contained hardcoded credentials ("admin", "s3cret") for monitor authentication.
+**Learning:** Example code and documentation can be easily copied to production, so it must follow the same security standards as production code. Hardcoded credentials, even in examples, create a significant security risk. We must also use `subtle.ConstantTimeCompare` for string comparisons to prevent timing attacks. And when fetching credentials from environment variables, we must include fail-secure logic to prevent authentication bypass if variables are missing.
+**Prevention:** Avoid hardcoded credentials in example code. Always recommend environment variables or configuration. Implement `fail-secure` defaults. Always use `crypto/subtle` for token/password comparisons to prevent timing attacks.
