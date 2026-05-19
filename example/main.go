@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -194,12 +196,23 @@ func main() {
 	app.Add(appx.NewTaskService(runner))
 
 	// 5.2 Monitor Service (:9090)
+	// Fetch credentials outside the hot path
+	expectedUser := os.Getenv("APPX_MONITOR_USER")
+	expectedPass := os.Getenv("APPX_MONITOR_PASS")
+
 	monitorAuth := func(ctx context.Context, basic string) (any, error) {
+		// Fail-secure: refuse access if no credentials are configured
+		if expectedUser == "" || expectedPass == "" {
+			return nil, fmt.Errorf("monitor authentication not configured")
+		}
+
 		c, err := base64.StdEncoding.DecodeString(basic)
 		if err == nil {
 			cs := string(c)
 			user, pass, ok := strings.Cut(cs, ":")
-			if ok && user == "admin" && pass == "s3cret" {
+
+			// Use ConstantTimeCompare to mitigate timing attacks
+			if ok && subtle.ConstantTimeCompare([]byte(user), []byte(expectedUser)) == 1 && subtle.ConstantTimeCompare([]byte(pass), []byte(expectedPass)) == 1 {
 				return "admin", nil
 			}
 		}
