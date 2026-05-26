@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -194,12 +196,18 @@ func main() {
 	app.Add(appx.NewTaskService(runner))
 
 	// 5.2 Monitor Service (:9090)
+	adminUser := os.Getenv("APPX_MONITOR_USER")
+	adminPass := os.Getenv("APPX_MONITOR_PASS")
 	monitorAuth := func(ctx context.Context, basic string) (any, error) {
 		c, err := base64.StdEncoding.DecodeString(basic)
 		if err == nil {
 			cs := string(c)
 			user, pass, ok := strings.Cut(cs, ":")
-			if ok && user == "admin" && pass == "s3cret" {
+
+			// Sentinel: Secure credential check against environment variables to prevent hardcoded secrets
+			if ok && adminUser != "" && adminPass != "" &&
+				subtle.ConstantTimeCompare([]byte(user), []byte(adminUser)) == 1 &&
+				subtle.ConstantTimeCompare([]byte(pass), []byte(adminPass)) == 1 {
 				return "admin", nil
 			}
 		}
