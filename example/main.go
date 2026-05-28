@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -199,8 +201,13 @@ func main() {
 		if err == nil {
 			cs := string(c)
 			user, pass, ok := strings.Cut(cs, ":")
-			if ok && user == "admin" && pass == "s3cret" {
-				return "admin", nil
+			expectedUser := os.Getenv("MONITOR_USER")
+			expectedPass := os.Getenv("MONITOR_PASS")
+			// Sentinel: Secure credential check against environment variables to prevent hardcoded secrets
+			if ok && expectedUser != "" && expectedPass != "" &&
+				subtle.ConstantTimeCompare([]byte(user), []byte(expectedUser)) == 1 &&
+				subtle.ConstantTimeCompare([]byte(pass), []byte(expectedPass)) == 1 {
+				return user, nil
 			}
 		}
 
