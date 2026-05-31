@@ -85,9 +85,17 @@ func main() {
 
     // --- A. Add Monitor Service (:9090) ---
     // Expose /metrics (Prometheus) and /healthz
+    // Sentinel: Secure credential check against environment variables to prevent hardcoded secrets
+    monitorUser := os.Getenv("MONITOR_USER")
+    monitorPass := os.Getenv("MONITOR_PASS")
     monitorAuth := func(ctx context.Context, user, pass string) (any, error) {
-		if user == "admin" && pass == "s3cret" {
-			return "admin", nil
+		// Sentinel: Prevent authentication bypass in unconfigured environments
+		if monitorUser == "" || monitorPass == "" {
+			return nil, fmt.Errorf("monitor credentials not configured")
+		}
+		// Sentinel: Use ConstantTimeCompare to mitigate timing attacks
+		if subtle.ConstantTimeCompare([]byte(user), []byte(monitorUser)) == 1 && subtle.ConstantTimeCompare([]byte(pass), []byte(monitorPass)) == 1 {
+			return monitorUser, nil
 		}
 		return nil, fmt.Errorf("invalid credentials")
 	} // Simple auth middleware
