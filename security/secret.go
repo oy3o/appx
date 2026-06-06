@@ -25,7 +25,7 @@ func checkComplexity(s string) (bool, bool) {
 		// Optimization: bitwise OR to fold uppercase to lowercase for ASCII letter check, halving condition evaluations.
 		if !hasLetter && (c|0x20 >= 'a' && c|0x20 <= 'z') {
 			hasLetter = true
-		// Optimization: collapse contiguous ASCII ranges for numbers and symbols (!-/, 0-9, :-@) into a single range (!-@).
+			// Optimization: collapse contiguous ASCII ranges for numbers and symbols (!-/, 0-9, :-@) into a single range (!-@).
 		} else if !hasNumberOrSymbol && (c >= '!' && c <= '@' || c >= '[' && c <= '_' || c >= '{' && c <= '}') {
 			hasNumberOrSymbol = true
 		}
@@ -126,9 +126,12 @@ func calculateEntropy(s string) float64 {
 	var asciiCounts [128]int
 	var unicodeCounts map[rune]int
 
+	totalRunes := 0
+
 	// Optimization: By manually iterating over bytes and using utf8.DecodeRuneInString for multi-byte characters,
 	// we avoid the implicit utf8 decoding overhead of range for pure ASCII characters in hot paths.
 	for i := 0; i < len(s); {
+		totalRunes++
 		c := s[i]
 		if c < utf8.RuneSelf {
 			asciiCounts[c]++
@@ -143,7 +146,8 @@ func calculateEntropy(s string) float64 {
 		}
 	}
 
-	length := float64(len(s))
+	// Sentinel: Use total rune count instead of byte count (len) for accurate probability calculation on multibyte characters
+	length := float64(totalRunes)
 	// Optimize: log2(length) - (1 / length) * sum(count_i * log2(count_i))
 	// This avoids division inside the loop and calculates entropy faster.
 	sumCountLogCount := 0.0
