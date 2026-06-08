@@ -1,0 +1,4 @@
+## 2024-05-15 - Multi-byte Character Validation Bypass
+**Vulnerability:** The minimum length check and entropy calculation in `SecretStrengthChecker` used string byte length (`len(c.Secret)`) instead of rune count. This allowed an attacker to bypass complexity rules (like minimum length or required entropy) by using fewer multi-byte characters that produce larger byte counts (e.g. emojis or CJK characters).
+**Learning:** In Go, string length `len(s)` returns the number of bytes, not the number of characters. For security-related validations (passwords, tokens, inputs), checking the byte size instead of the rune size can lead to authorization or validation bypasses.
+**Prevention:** Always use `utf8.RuneCountInString` when validating string length limits, and iterate over strings using `utf8.DecodeRuneInString` or the `range` keyword to ensure total characters are accurately captured for metrics like Shannon Entropy.
