@@ -25,7 +25,7 @@ func checkComplexity(s string) (bool, bool) {
 		// Optimization: bitwise OR to fold uppercase to lowercase for ASCII letter check, halving condition evaluations.
 		if !hasLetter && (c|0x20 >= 'a' && c|0x20 <= 'z') {
 			hasLetter = true
-		// Optimization: collapse contiguous ASCII ranges for numbers and symbols (!-/, 0-9, :-@) into a single range (!-@).
+			// Optimization: collapse contiguous ASCII ranges for numbers and symbols (!-/, 0-9, :-@) into a single range (!-@).
 		} else if !hasNumberOrSymbol && (c >= '!' && c <= '@' || c >= '[' && c <= '_' || c >= '{' && c <= '}') {
 			hasNumberOrSymbol = true
 		}
@@ -60,12 +60,14 @@ func (c *SecretStrengthChecker) Check(ctx context.Context) Result {
 	if minLength == 0 {
 		minLength = 8 // 默认最小长度
 	}
-	if len(c.Secret) < minLength {
+	// Sentinel: Secure credential length check using rune count instead of byte length to prevent multi-byte characters from bypassing complexity rules
+	runeLen := utf8.RuneCountInString(c.Secret)
+	if runeLen < minLength {
 		return Result{
 			Name:     c.Name(),
 			Passed:   false,
 			Severity: SeverityFatal,
-			Message:  fmt.Sprintf("Secret is too short (%d chars), must be at least %d chars.", len(c.Secret), minLength),
+			Message:  fmt.Sprintf("Secret is too short (%d chars), must be at least %d chars.", runeLen, minLength),
 		}
 	}
 
@@ -128,6 +130,7 @@ func calculateEntropy(s string) float64 {
 
 	// Optimization: By manually iterating over bytes and using utf8.DecodeRuneInString for multi-byte characters,
 	// we avoid the implicit utf8 decoding overhead of range for pure ASCII characters in hot paths.
+	runeCount := 0
 	for i := 0; i < len(s); {
 		c := s[i]
 		if c < utf8.RuneSelf {
@@ -141,9 +144,11 @@ func calculateEntropy(s string) float64 {
 			unicodeCounts[r]++
 			i += size
 		}
+		runeCount++
 	}
 
-	length := float64(len(s))
+	// Sentinel: Use actual rune count for accurate entropy calculation instead of byte length to prevent multi-byte characters from inflating entropy
+	length := float64(runeCount)
 	// Optimize: log2(length) - (1 / length) * sum(count_i * log2(count_i))
 	// This avoids division inside the loop and calculates entropy faster.
 	sumCountLogCount := 0.0
