@@ -17,6 +17,7 @@ func TestSecretStrengthChecker(t *testing.T) {
 		{"Valid Secret", "this_is_a_very_long_and_strong_secret_key_12345", 10, true},
 		{"Empty Secret", "", 10, false},
 		{"Short Secret", "short", 10, false},
+		{"Multi-byte Bypass Attempt", "ab😀😀", 10, false},
 		{"Default Value 1", "123456", 1, false},
 		{"Default Value 2", "password", 1, false},
 		{"Default Value 3", "changeme", 1, false},
