@@ -1,0 +1,4 @@
+## 2024-06-15 - Multi-byte character length bypass in secret validation
+**Vulnerability:** The password length and Shannon entropy checks were using `len()` instead of calculating the total rune count.
+**Learning:** In Go, `len()` returns the byte count, not the character count. This allows multi-byte characters (e.g., emojis or unicode) to easily bypass minimum length rules because a single unicode character can represent multiple bytes.
+**Prevention:** For security-related validations like password minimum length checks or Shannon entropy calculations, always calculate the total rune count (e.g., using `utf8.RuneCountInString`) to prevent multi-byte characters from bypassing complexity rules.
