@@ -1,0 +1,4 @@
+## 2025-02-28 - Go String Length and Entropy Bypass via Multi-Byte Characters
+**Vulnerability:** A length check on user secrets used `len()` instead of `utf8.RuneCountInString()`, and entropy calculations used byte length instead of true character count.
+**Learning:** In Go, `len()` returns the number of bytes in a string. Multi-byte UTF-8 characters (like Chinese or emojis) will inflate the byte length without increasing the actual character count or complexity. This allows attackers to bypass minimum length requirements (e.g. sending 3 multi-byte chars to pass a length > 8 check) and artificially inflates Shannon entropy calculations, rendering password rules ineffective.
+**Prevention:** Always use `utf8.RuneCountInString()` when validating password length or calculating entropy limits to ensure accurate measurement of true complexity.
