@@ -34,3 +34,13 @@ func TestSecretStrengthChecker(t *testing.T) {
 		})
 	}
 }
+
+func TestSecretStrengthChecker_MultiByte(t *testing.T) {
+	c := &SecretStrengthChecker{
+		NameID:    "test_secret",
+		Secret:    "👍👍👍", // length in bytes is 12, but length in runes is 3
+		MinLength: 8,
+	}
+	res := c.Check(context.Background())
+	assert.False(t, res.Passed, "Expected failure for multi-byte secret with few runes")
+}
