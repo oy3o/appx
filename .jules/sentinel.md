@@ -1,0 +1,4 @@
+## 2024-06-26 - Fix password length and entropy validation bypassing via multi-byte characters
+**Vulnerability:** Multi-byte characters (e.g. Chinese characters) can bypass password complexity and minimum length checks because `len()` returns the byte count, not the character count. Additionally, the entropy calculation was mathematically incorrect for strings with multi-byte characters.
+**Learning:** `len()` in Go returns the byte count. For validations relying on human-readable character lengths or entropy logic, relying on `len()` creates a security vulnerability where short but multi-byte passwords can bypass checks.
+**Prevention:** Always use `utf8.RuneCountInString()` when enforcing character count rules or performing calculations that rely on the number of actual characters (runes).
