@@ -1,0 +1,4 @@
+## 2023-10-25 - Length Check Bypass
+**Vulnerability:** Minimum length checks on sensitive strings used `len()`, which counts bytes instead of characters. This allowed a small number of multi-byte characters (e.g., 3 emojis taking 12 bytes) to bypass an 8-character minimum length requirement.
+**Learning:** In Go, `len(string)` returns the byte count, not the rune count. When enforcing security policies based on string length, byte length can be deceptively large for non-ASCII input.
+**Prevention:** Always use `utf8.RuneCountInString` for security-critical string length validations to accurately count human-readable characters and prevent multi-byte bypasses.

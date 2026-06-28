@@ -20,6 +20,7 @@ func TestSecretStrengthChecker(t *testing.T) {
 		{"Default Value 1", "123456", 1, false},
 		{"Default Value 2", "password", 1, false},
 		{"Default Value 3", "changeme", 1, false},
+		{"Multi-byte bypass attempt", "🔑🔑🔑", 8, false},
 	}
 
 	for _, tt := range tests {
