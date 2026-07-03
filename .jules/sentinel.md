@@ -1,0 +1,4 @@
+## 2024-05-18 - Multi-byte Character Bypass in Security Validations
+**Vulnerability:** Password minimum length and Shannon entropy validations using `len()` could be bypassed using multi-byte characters (e.g., emojis), which artificially inflate the byte count without adding equivalent complexity.
+**Learning:** In Go, `len()` returns the byte count, not the character (rune) count. This is a critical security pattern because length validation is foundational to password strength checks.
+**Prevention:** Always use `utf8.RuneCountInString()` for security-related string length validations, such as password rules or entropy calculations, instead of `len()`.
