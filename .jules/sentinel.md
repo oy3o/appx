@@ -1,0 +1,4 @@
+## 2024-07-04 - Incorrect String Length Calculation for Security Validations
+**Vulnerability:** Multi-byte characters (like emojis or non-ASCII letters) could bypass password length and complexity rules because `len()` checks byte count, not actual character length.
+**Learning:** In Go, `len(string)` returns the number of bytes. If this is used for password minimum length validation or entropy calculation, an attacker could supply a short string with multi-byte characters (e.g., a 3-character string taking 9 bytes) to easily bypass length restrictions.
+**Prevention:** Always calculate the total rune count (e.g., using `utf8.RuneCountInString`) for security-related string length checks and Shannon entropy calculation to prevent multi-byte strings from bypassing validation rules.
